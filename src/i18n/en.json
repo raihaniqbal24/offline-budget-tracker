@@ -149,7 +149,11 @@
     "upcoming": "Upcoming",
     "deleted": "Entry deleted",
     "emptyTitle": "No entries yet",
-    "emptyBody": "Tap + to record spending or income."
+    "emptyBody": "Tap + to record spending or income.",
+    "jumpToDate": "Jump to date",
+    "showingFrom": "Showing from {{date}} back",
+    "backToLatest": "Back to latest",
+    "emptyBeforeTitle": "No entries on or before this date"
   },
   "entryForm": {
     "titleNew": "New entry",

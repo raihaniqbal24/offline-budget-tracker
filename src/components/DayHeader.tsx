@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Text, View } from "react-native";
 import type { ISODate } from "../lib/dates";
 import { formatDayHeader } from "../lib/dateLabels";
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** Day label for grouped lists, with that day's spending and income on the right. */
-export default function DayHeader({
+function DayHeader({
   date,
   todayDate,
   lang,
@@ -48,6 +49,8 @@ export default function DayHeader({
     </View>
   );
 }
+
+export default memo(DayHeader);
 
 const useStyles = makeStyles((c) => ({
   row: {

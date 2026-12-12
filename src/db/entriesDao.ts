@@ -134,6 +134,8 @@ export interface ListEntriesOptions {
   accountId?: ID | null;
   /** Inclusive date range; omit for all dates. */
   range?: DateRange | null;
+  /** Only entries dated this day or earlier (used to jump back in time). */
+  onOrBefore?: ISODate | null;
   type?: EntryType | null;
 }
 
@@ -168,12 +170,14 @@ export async function listEntries(
     offset = 0,
     accountId = null,
     range = null,
+    onOrBefore = null,
     type = null,
   } = options;
   const rows = await db.getAllAsync<EntryDetailsRow>(
     `${DETAILS_SELECT}
       WHERE (? IS NULL OR e.account_id = ?)
         AND (? IS NULL OR e.occurred_on BETWEEN ? AND ?)
+        AND (? IS NULL OR e.occurred_on <= ?)
         AND (? IS NULL OR e.type = ?)
       ORDER BY e.occurred_on DESC, e.id DESC
       LIMIT ? OFFSET ?`,
@@ -182,6 +186,8 @@ export async function listEntries(
     range?.start ?? null,
     range?.start ?? null,
     range?.end ?? null,
+    onOrBefore,
+    onOrBefore,
     type,
     type,
     limit,

@@ -26,7 +26,7 @@ import Chip from "../components/Chip";
 import EmptyState from "../components/EmptyState";
 import TransferRow from "../components/TransferRow";
 import Fab from "../components/Fab";
-import { usePagedList } from "../hooks/usePagedList";
+import { useFocusedVersion, usePagedList } from "../hooks/usePagedList";
 
 const PAGE_SIZE = 100;
 const transferKey = (t: TransferWithDetails) => String(t.id);
@@ -40,7 +40,7 @@ export default function TransfersScreen() {
   const lang = useAppLanguage();
   const navigation = useNavigation<Nav>();
   const accounts = useLedgerStore((s) => s.accounts);
-  const dataVersion = useLedgerStore((s) => s.dataVersion);
+  const dataVersion = useFocusedVersion(useLedgerStore((s) => s.dataVersion));
 
   const todayDate = today();
   const [accountId, setAccountId] = useState<ID | null>(null);

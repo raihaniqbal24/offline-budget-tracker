@@ -42,7 +42,7 @@ import EmptyState from "../components/EmptyState";
 import EntryRow, { signedAmount } from "../components/EntryRow";
 import Segmented from "../components/Segmented";
 import TransferRow from "../components/TransferRow";
-import { usePagedList } from "../hooks/usePagedList";
+import { useFocusedVersion, usePagedList } from "../hooks/usePagedList";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Search">;
 
@@ -77,7 +77,7 @@ export default function SearchScreen({ navigation }: Props) {
   const lang = useAppLanguage();
   const accounts = useLedgerStore((s) => s.accounts);
   const categories = useLedgerStore((s) => s.categories);
-  const dataVersion = useLedgerStore((s) => s.dataVersion);
+  const dataVersion = useFocusedVersion(useLedgerStore((s) => s.dataVersion));
   const todayDate = today();
 
   // Raw form state

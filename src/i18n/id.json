@@ -149,7 +149,11 @@
     "upcoming": "Mendatang",
     "deleted": "Transaksi dihapus",
     "emptyTitle": "Belum ada transaksi",
-    "emptyBody": "Ketuk + untuk mencatat pengeluaran atau pemasukan."
+    "emptyBody": "Ketuk + untuk mencatat pengeluaran atau pemasukan.",
+    "jumpToDate": "Lompat ke tanggal",
+    "showingFrom": "Menampilkan dari {{date}} ke belakang",
+    "backToLatest": "Kembali ke terbaru",
+    "emptyBeforeTitle": "Tidak ada transaksi pada atau sebelum tanggal ini"
   },
   "entryForm": {
     "titleNew": "Transaksi baru",
