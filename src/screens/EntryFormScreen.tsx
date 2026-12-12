@@ -251,6 +251,17 @@ export default function EntryFormScreen({ route, navigation }: Props) {
           maxLength={200}
         />
 
+        {entryId !== undefined ? (
+          <Button
+            label={t("split.action")}
+            variant="secondary"
+            // Replace: after the split, back goes to the list, not to this
+            // form, which still shows the amount from before the split.
+            onPress={() => navigation.replace("SplitEntry", { entryId })}
+            style={styles.firstAction}
+          />
+        ) : null}
+
         {entryId !== undefined && savedDate !== null ? (
           <Button
             label={t("reorder.action")}
@@ -297,7 +308,8 @@ const useStyles = makeStyles((c) => ({
     fontSize: 16,
     color: c.text,
   },
-  secondaryAction: { marginTop: spacing.xl },
+  firstAction: { marginTop: spacing.xl },
+  secondaryAction: { marginTop: spacing.md },
   delete: { marginTop: spacing.md },
   footer: {
     padding: spacing.md,

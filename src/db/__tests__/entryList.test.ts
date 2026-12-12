@@ -8,9 +8,12 @@ import {
   listEntries,
   moveEntry,
   restoreEntry,
+  splitEntry,
+  undoSplitEntry,
   updateEntry,
   type EntryInput,
 } from "../entriesDao";
+import { listAccountsWithBalances } from "../accountsDao";
 import { getSchemaVersion, runMigrations } from "../migrations";
 import * as m001 from "../migrations/001_initial";
 import * as m002 from "../migrations/002_record_uids";
@@ -211,5 +214,128 @@ describeDb("migration 3 (day order)", () => {
       { note: "b", day_order: 2 },
       { note: "c", day_order: 3 },
     ]);
+  });
+});
+
+describeDb("split entry", () => {
+  let db: SQLiteDatabase;
+  let cash: number;
+  let food: number;
+  let transport: number;
+  let salary: number;
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    cash = await createAccount(db, {
+      name: "Cash",
+      type: "cash",
+      openingBalance: 1_000_000,
+      alertLine: null,
+    });
+    const cats = await listCategories(db);
+    const byKey = (k: string) => cats.find((c) => c.i18nKey === k)!.id;
+    food = byKey("category.starter.food");
+    transport = byKey("category.starter.transport");
+    salary = byKey("category.starter.salary");
+  });
+
+  const add = (note: string, amount: number, date = "2026-12-01") =>
+    createEntry(db, {
+      type: "expense",
+      amount,
+      accountId: cash,
+      categoryId: food,
+      occurredOn: date,
+      note,
+    });
+
+  const dayRows = async () =>
+    (
+      await listEntries(db, {
+        limit: 100,
+        range: { start: "2026-12-01", end: "2026-12-01" },
+      })
+    ).map((e) => [e.note, e.amount, e.categoryId]);
+
+  const balance = async () =>
+    (await listAccountsWithBalances(db, "2026-12-31"))[0].balance;
+
+  it("keeps what is left on the original and adds parts right below it", async () => {
+    await add("before", 1_000);
+    const groceries = await add("groceries", 100_000);
+    await add("after", 2_000);
+    const balanceBefore = await balance();
+
+    const result = await splitEntry(
+      db,
+      groceries,
+      [
+        { categoryId: transport, amount: 30_000, note: " parking " },
+        { categoryId: food, amount: 20_000, note: "" },
+      ],
+      { categoryId: food, note: "groceries only" },
+    );
+
+    expect(result.addedIds).toHaveLength(2);
+    expect(await dayRows()).toEqual([
+      ["after", 2_000, food],
+      ["groceries only", 50_000, food],
+      ["parking", 30_000, transport],
+      [null, 20_000, food],
+      ["before", 1_000, food],
+    ]);
+    // Same money left the account.
+    expect(await balance()).toBe(balanceBefore);
+  });
+
+  it("can change the original's category, but the parts keep its type", async () => {
+    const id = await add("x", 10_000);
+    await expect(
+      splitEntry(db, id, [{ categoryId: salary, amount: 1_000, note: null }], {
+        categoryId: food,
+        note: null,
+      }),
+    ).rejects.toThrow(/entry_category_mismatch/);
+    // Rolled back: nothing changed.
+    expect(await dayRows()).toEqual([["x", 10_000, food]]);
+
+    await splitEntry(db, id, [{ categoryId: food, amount: 1_000, note: null }], {
+      categoryId: transport,
+      note: "x",
+    });
+    expect(await dayRows()).toEqual([
+      ["x", 9_000, transport],
+      [null, 1_000, food],
+    ]);
+  });
+
+  it("refuses parts that leave nothing on the original", async () => {
+    const id = await add("x", 10_000);
+    const keep = { categoryId: food, note: "x" };
+    await expect(
+      splitEntry(db, id, [{ categoryId: food, amount: 10_000, note: null }], keep),
+    ).rejects.toThrow("split_exceeds_entry");
+    await expect(splitEntry(db, id, [], keep)).rejects.toThrow("no_parts");
+    await expect(
+      splitEntry(db, id, [{ categoryId: food, amount: 0, note: null }], keep),
+    ).rejects.toThrow("invalid_amount");
+  });
+
+  it("undo removes the parts and puts the original back", async () => {
+    await add("before", 1_000);
+    const id = await add("groceries", 100_000);
+    const balanceBefore = await balance();
+    const result = await splitEntry(
+      db,
+      id,
+      [{ categoryId: transport, amount: 30_000, note: "parking" }],
+      { categoryId: transport, note: "changed" },
+    );
+    await undoSplitEntry(db, result);
+    expect(await dayRows()).toEqual([
+      ["groceries", 100_000, food],
+      ["before", 1_000, food],
+    ]);
+    expect(await balance()).toBe(balanceBefore);
   });
 });

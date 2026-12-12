@@ -493,5 +493,15 @@
     "moveUp": "Pindah ke atas",
     "moveDown": "Pindah ke bawah",
     "action": "Ubah posisi"
+  },
+  "split": {
+    "title": "Pecah transaksi",
+    "action": "Pecah transaksi",
+    "hint": "Pindahkan sebagian nominal ini ke transaksi baru dengan kategorinya sendiri. Akun dan tanggalnya sama dengan transaksi ini.",
+    "newParts": "Transaksi baru",
+    "stays": "Tetap di transaksi ini",
+    "mustLeave": "Total transaksi baru harus kurang dari {{amount}}, agar masih ada sisa di transaksi ini.",
+    "save": "Pecah",
+    "done": "Transaksi dipecah"
   }
 }

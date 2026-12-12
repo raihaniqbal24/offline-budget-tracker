@@ -493,5 +493,15 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "action": "Change position"
+  },
+  "split": {
+    "title": "Split entry",
+    "action": "Split entry",
+    "hint": "Move part of this amount into new entries with their own category. They keep this entry's account and date.",
+    "newParts": "New entries",
+    "stays": "Stays on this entry",
+    "mustLeave": "The new entries must add up to less than {{amount}}, so something stays on this entry.",
+    "save": "Split",
+    "done": "Entry split"
   }
 }

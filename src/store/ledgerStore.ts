@@ -29,8 +29,12 @@ import {
   deleteEntry,
   moveEntry,
   restoreEntry,
+  splitEntry,
+  undoSplitEntry,
   updateEntry,
   type EntryInput,
+  type EntrySplitPart,
+  type EntrySplitResult,
 } from "../db/entriesDao";
 import { getSetting, setSetting } from "../db/settingsDao";
 import {
@@ -81,7 +85,8 @@ export const UNDO_WINDOW_MS = 5_000;
 
 type UndoState =
   | { kind: "entry"; entry: Entry; token: number }
-  | { kind: "transfer"; transfer: Transfer; token: number };
+  | { kind: "transfer"; transfer: Transfer; token: number }
+  | { kind: "split"; split: EntrySplitResult; token: number };
 // token changes on every delete, so an old timer can't dismiss a newer undo.
 
 /** Something to tell the user right after a save (FR-7.5, FR-10.3). */
@@ -112,6 +117,12 @@ interface LedgerState {
   setAccountArchived: (id: ID, archived: boolean) => Promise<void>;
   saveEntry: (input: EntryInput, id?: ID) => Promise<ID>;
   deleteEntry: (id: ID) => Promise<void>;
+  /** Split an expense or income; the original keeps what the parts leave. */
+  splitEntry: (
+    id: ID,
+    parts: EntrySplitPart[],
+    keep: { categoryId: ID; note: string | null },
+  ) => Promise<void>;
   /** Move an entry up (-1) or down (1) within its day. */
   moveEntry: (id: ID, direction: -1 | 1) => Promise<void>;
   saveTransfer: (input: TransferInput, id?: ID) => Promise<ID>;
@@ -280,6 +291,13 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     await get().refresh();
   },
 
+  splitEntry: async (id, parts, keep) => {
+    const db = await getDb();
+    const split = await splitEntry(db, id, parts, keep);
+    set({ undo: { kind: "split", split, token: ++undoCounter } });
+    await get().refresh();
+  },
+
   moveEntry: async (id, direction) => {
     const db = await getDb();
     // Order only: balances, totals and alerts are unchanged, so lists just re-query.
@@ -433,6 +451,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     set({ undo: null });
     const db = await getDb();
     if (pending.kind === "entry") await restoreEntry(db, pending.entry);
+    else if (pending.kind === "split") await undoSplitEntry(db, pending.split);
     else await restoreTransfer(db, pending.transfer);
     await get().refresh();
   },

@@ -29,7 +29,11 @@ export default function UndoSnackbar() {
       accessibilityLiveRegion="assertive"
     >
       <Text style={styles.text}>
-        {undo.kind === "entry" ? t("entries.deleted") : t("transfers.deleted")}
+        {undo.kind === "entry"
+          ? t("entries.deleted")
+          : undo.kind === "split"
+            ? t("split.done")
+            : t("transfers.deleted")}
       </Text>
       <Pressable onPress={undoDelete} accessibilityRole="button" hitSlop={12}>
         <Text style={styles.action}>{t("common.undo")}</Text>
