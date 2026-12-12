@@ -50,6 +50,7 @@ export interface EntryRow {
   occurred_on: string;
   note: string | null;
   recurring_rule_id: ID | null;
+  day_order: number;
   created_at: string;
 }
 
@@ -107,6 +108,7 @@ export function mapEntry(row: EntryRow): Entry {
     occurredOn: row.occurred_on,
     note: row.note,
     recurringRuleId: row.recurring_rule_id,
+    dayOrder: row.day_order,
     createdAt: row.created_at,
   };
 }

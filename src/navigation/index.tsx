@@ -19,6 +19,7 @@ import AccountsScreen from "../screens/AccountsScreen";
 import MoreScreen from "../screens/MoreScreen";
 import SettingsScreen from "../screens/SettingsScreen";
 import EntryFormScreen from "../screens/EntryFormScreen";
+import ReorderDayScreen from "../screens/ReorderDayScreen";
 import AccountFormScreen from "../screens/AccountFormScreen";
 import SummaryScreen from "../screens/SummaryScreen";
 import TransferFormScreen from "../screens/TransferFormScreen";
@@ -183,6 +184,11 @@ export default function AppNavigator() {
             name="Transfers"
             component={TransfersScreen}
             options={{ title: t("transfers.title") }}
+          />
+          <Stack.Screen
+            name="ReorderDay"
+            component={ReorderDayScreen}
+            options={{ title: t("reorder.title") }}
           />
           <Stack.Screen
             name="Reconcile"

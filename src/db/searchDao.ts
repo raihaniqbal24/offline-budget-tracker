@@ -132,11 +132,11 @@ export async function searchRecords(
   const { entries, transfers } = buildClauses(filters);
   const refs = await db.getAllAsync<{ kind: "entry" | "transfer"; id: ID }>(
     `SELECT kind, id FROM (
-       SELECT 'entry' AS kind, e.id AS id, e.occurred_on AS occurred_on FROM entries e WHERE ${entries.sql}
+       SELECT 'entry' AS kind, e.id AS id, e.occurred_on AS occurred_on, e.day_order AS day_order FROM entries e WHERE ${entries.sql}
        UNION ALL
-       SELECT 'transfer', t.id, t.occurred_on FROM transfers t WHERE ${transfers.sql}
+       SELECT 'transfer', t.id, t.occurred_on, 0 FROM transfers t WHERE ${transfers.sql}
      )
-     ORDER BY occurred_on DESC, kind, id DESC
+     ORDER BY occurred_on DESC, kind, day_order DESC, id DESC
      LIMIT ? OFFSET ?`,
     ...entries.params,
     ...transfers.params,

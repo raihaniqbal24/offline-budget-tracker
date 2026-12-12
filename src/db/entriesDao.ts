@@ -112,8 +112,8 @@ export async function restoreEntry(
   await db.runAsync(
     `INSERT INTO entries
        (id, uid, type, amount, currency_code, account_id, category_id, occurred_on, note,
-        recurring_rule_id, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurring_rule_id, day_order, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     entry.id,
     entry.uid,
     entry.type,
@@ -124,6 +124,7 @@ export async function restoreEntry(
     entry.occurredOn,
     entry.note,
     entry.recurringRuleId,
+    entry.dayOrder,
     entry.createdAt,
   );
 }
@@ -160,6 +161,9 @@ function mapDetails(row: EntryDetailsRow): EntryWithDetails {
   };
 }
 
+/** List order: newest day first, then the user's order within the day. */
+export const ENTRY_ORDER = "e.occurred_on DESC, e.day_order DESC, e.id DESC";
+
 /** Newest first, with category and account details for list rows. */
 export async function listEntries(
   db: SQLiteDatabase,
@@ -179,7 +183,7 @@ export async function listEntries(
         AND (? IS NULL OR e.occurred_on BETWEEN ? AND ?)
         AND (? IS NULL OR e.occurred_on <= ?)
         AND (? IS NULL OR e.type = ?)
-      ORDER BY e.occurred_on DESC, e.id DESC
+      ORDER BY ${ENTRY_ORDER}
       LIMIT ? OFFSET ?`,
     accountId,
     accountId,
@@ -241,4 +245,43 @@ export async function getPeriodTotals(
   const spending = row?.spending ?? 0;
   const income = row?.income ?? 0;
   return { spending, income, net: income - spending };
+}
+
+/**
+ * Move an entry one place up (-1, towards the top of the list) or down (1)
+ * within its day. The whole day is renumbered in its current list order, so
+ * ties left by imports or restores can never make a move do nothing.
+ * Returns false when the entry is already at that end of its day.
+ */
+export async function moveEntry(
+  db: SQLiteDatabase,
+  id: ID,
+  direction: -1 | 1,
+): Promise<boolean> {
+  const target = await db.getFirstAsync<{ occurred_on: string }>(
+    "SELECT occurred_on FROM entries WHERE id = ?",
+    id,
+  );
+  if (!target) return false;
+  const rows = await db.getAllAsync<{ id: ID }>(
+    `SELECT e.id FROM entries e WHERE e.occurred_on = ? ORDER BY ${ENTRY_ORDER}`,
+    target.occurred_on,
+  );
+  const ids = rows.map((r) => r.id);
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= ids.length) return false;
+  [ids[from], ids[to]] = [ids[to], ids[from]];
+
+  await db.withTransactionAsync(async () => {
+    // Top of the list gets the highest number.
+    for (let i = 0; i < ids.length; i++) {
+      await db.runAsync(
+        "UPDATE entries SET day_order = ? WHERE id = ?",
+        ids.length - i,
+        ids[i],
+      );
+    }
+  });
+  return true;
 }

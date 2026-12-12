@@ -56,6 +56,8 @@ export interface Entry {
   occurredOn: ISODate;
   note: string | null;
   recurringRuleId: ID | null;
+  /** Position within its day: higher shows first. */
+  dayOrder: number;
   createdAt: string;
 }
 

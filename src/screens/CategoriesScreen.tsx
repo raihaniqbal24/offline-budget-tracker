@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentProps } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -12,9 +12,9 @@ import type { RootStackParamList } from "../navigation/types";
 import Button from "../components/Button";
 import CategoryIcon from "../components/CategoryIcon";
 import Segmented from "../components/Segmented";
+import MoveButton from "../components/MoveButton";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Categories">;
-type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 /** Category management (FR-6): add, edit, reorder and archive, per type. */
 export default function CategoriesScreen({ navigation }: Props) {
@@ -163,38 +163,6 @@ export default function CategoriesScreen({ navigation }: Props) {
   );
 }
 
-function MoveButton({
-  icon,
-  disabled,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  disabled: boolean;
-  label: string;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={6}
-      style={styles.move}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-    >
-      <MaterialCommunityIcons
-        name={icon}
-        size={24}
-        color={disabled ? colors.border : colors.primary}
-      />
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.background },
   content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
@@ -225,7 +193,6 @@ const useStyles = makeStyles((c) => ({
   },
   name: { flex: 1 },
   muted: { color: c.textMuted },
-  move: { padding: spacing.xs },
   section: { marginTop: spacing.sm },
   toggle: { alignSelf: "center", padding: spacing.sm },
   link: { color: c.primary, fontWeight: "600" },

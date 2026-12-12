@@ -27,6 +27,7 @@ import { updateWidget } from "../widget/update";
 import {
   createEntry,
   deleteEntry,
+  moveEntry,
   restoreEntry,
   updateEntry,
   type EntryInput,
@@ -111,6 +112,8 @@ interface LedgerState {
   setAccountArchived: (id: ID, archived: boolean) => Promise<void>;
   saveEntry: (input: EntryInput, id?: ID) => Promise<ID>;
   deleteEntry: (id: ID) => Promise<void>;
+  /** Move an entry up (-1) or down (1) within its day. */
+  moveEntry: (id: ID, direction: -1 | 1) => Promise<void>;
   saveTransfer: (input: TransferInput, id?: ID) => Promise<ID>;
   deleteTransfer: (id: ID) => Promise<void>;
   /** Returns the new adjustment's id, or null when the balance already matched. */
@@ -275,6 +278,14 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     const entry = await deleteEntry(db, id);
     if (entry) set({ undo: { kind: "entry", entry, token: ++undoCounter } });
     await get().refresh();
+  },
+
+  moveEntry: async (id, direction) => {
+    const db = await getDb();
+    // Order only: balances, totals and alerts are unchanged, so lists just re-query.
+    if (await moveEntry(db, id, direction)) {
+      set((s) => ({ dataVersion: s.dataVersion + 1 }));
+    }
   },
 
   saveTransfer: async (input, id) => {

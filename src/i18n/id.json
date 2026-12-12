@@ -153,7 +153,8 @@
     "jumpToDate": "Lompat ke tanggal",
     "showingFrom": "Menampilkan dari {{date}} ke belakang",
     "backToLatest": "Kembali ke terbaru",
-    "emptyBeforeTitle": "Tidak ada transaksi pada atau sebelum tanggal ini"
+    "emptyBeforeTitle": "Tidak ada transaksi pada atau sebelum tanggal ini",
+    "reorderHint": "Tekan lama sebuah hari untuk mengurutkan transaksinya"
   },
   "entryForm": {
     "titleNew": "Transaksi baru",
@@ -485,5 +486,12 @@
     "unlock": "Buka kunci",
     "promptOpen": "Buka kunci Finance Tracker",
     "promptExport": "Konfirmasi untuk mengekspor data Anda"
+  },
+  "reorder": {
+    "title": "Urutkan hari",
+    "hint": "Gunakan panah untuk mengatur urutan transaksi hari ini. Perubahan langsung tersimpan.",
+    "moveUp": "Pindah ke atas",
+    "moveDown": "Pindah ke bawah",
+    "action": "Ubah posisi"
   }
 }

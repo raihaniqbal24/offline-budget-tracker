@@ -35,7 +35,7 @@ export interface BackupFile {
 
 type ColumnKind = "int" | "text" | "int?" | "text?";
 
-/** Columns every row must have, per table, as of schema version 2. */
+/** Columns every row must have, per table, as of schema version 3. */
 export const COLUMNS: Record<BackupTable, Record<string, ColumnKind>> = {
   accounts: {
     id: "int",
@@ -107,6 +107,8 @@ export const COLUMNS: Record<BackupTable, Record<string, ColumnKind>> = {
     occurred_on: "text",
     note: "text?",
     recurring_rule_id: "int?",
+    // Null lets the database put the entry on top of its day.
+    day_order: "int?",
     created_at: "text",
     updated_at: "text",
   },
@@ -216,6 +218,16 @@ export function migrateBackup(
           );
         }
         current = { ...current, data, schemaVersion: 2 };
+        break;
+      }
+      case 2: {
+        // v2 -> v3: entries gain day_order. Null is numbered on insert, in id
+        // order, which is the order these entries were always shown in.
+        const data = { ...current.data };
+        data.entries = (data.entries ?? []).map((row) =>
+          "day_order" in row ? row : { ...row, day_order: null },
+        );
+        current = { ...current, data, schemaVersion: 3 };
         break;
       }
       default:

@@ -18,6 +18,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Settings: undefined;
   EntryForm: { entryId?: number; type?: "expense" | "income" } | undefined;
+  /** Put a day's entries in the user's own order. */
+  ReorderDay: { date: string; entryId?: number };
   AccountForm: { accountId?: number } | undefined;
   TransferForm: { transferId?: number; fromAccountId?: number } | undefined;
   Transfers: undefined;

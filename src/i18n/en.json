@@ -153,7 +153,8 @@
     "jumpToDate": "Jump to date",
     "showingFrom": "Showing from {{date}} back",
     "backToLatest": "Back to latest",
-    "emptyBeforeTitle": "No entries on or before this date"
+    "emptyBeforeTitle": "No entries on or before this date",
+    "reorderHint": "Long-press a day to reorder its entries"
   },
   "entryForm": {
     "titleNew": "New entry",
@@ -485,5 +486,12 @@
     "unlock": "Unlock",
     "promptOpen": "Unlock Finance Tracker",
     "promptExport": "Confirm to export your data"
+  },
+  "reorder": {
+    "title": "Reorder day",
+    "hint": "Use the arrows to set the order of this day's entries. Changes save straight away.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "action": "Change position"
   }
 }

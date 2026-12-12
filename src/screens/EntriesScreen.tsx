@@ -130,6 +130,10 @@ export default function EntriesScreen() {
     (id: number) => navigation.navigate("EntryForm", { entryId: id }),
     [navigation],
   );
+  const reorderDay = useCallback(
+    (date: ISODate) => navigation.navigate("ReorderDay", { date }),
+    [navigation],
+  );
   const renderRow = useCallback(
     (item: EntryWithDetails) => (
       <EntryRow
@@ -185,6 +189,8 @@ export default function EntriesScreen() {
           sections={sections}
           keyOf={entryKey}
           renderRow={renderRow}
+          onHeaderLongPress={reorderDay}
+          headerLongPressHint={t("entries.reorderHint")}
           todayDate={todayDate}
           lang={lang}
           onEndReached={loadMore}

@@ -30,6 +30,7 @@ const entry: EntryWithDetails = {
   occurredOn: "2026-09-21",
   note: "Kopi",
   recurringRuleId: null,
+  dayOrder: 1,
   createdAt: "2026-09-21T00:00:00.000Z",
   categoryName: "Food",
   categoryI18nKey: null,

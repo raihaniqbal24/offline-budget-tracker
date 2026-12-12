@@ -40,6 +40,9 @@ interface Props<T> {
   renderRow: (item: T) => ReactElement;
   /** Replaces the default day header (date and that day's totals). */
   renderHeader?: (section: DaySection<T>) => ReactElement;
+  /** Long-press on a default day header. */
+  onHeaderLongPress?: (date: ISODate) => void;
+  headerLongPressHint?: string;
   todayDate: ISODate;
   lang: AppLanguage;
   onEndReached?: () => void;
@@ -69,6 +72,8 @@ export default function DayGroupedList<T>({
   keyOf,
   renderRow,
   renderHeader,
+  onHeaderLongPress,
+  headerLongPressHint,
   todayDate,
   lang,
   onEndReached,
@@ -98,6 +103,8 @@ export default function DayGroupedList<T>({
             spending={cell.section.spending}
             income={cell.section.income}
             showTotals={cell.section.complete}
+            onLongPress={onHeaderLongPress}
+            longPressHint={headerLongPressHint}
           />
         );
       }
@@ -108,7 +115,15 @@ export default function DayGroupedList<T>({
         </View>
       );
     },
-    [renderHeader, renderRow, todayDate, lang, styles],
+    [
+      renderHeader,
+      renderRow,
+      onHeaderLongPress,
+      headerLongPressHint,
+      todayDate,
+      lang,
+      styles,
+    ],
   );
 
   return (

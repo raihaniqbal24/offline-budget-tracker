@@ -61,6 +61,8 @@ export default function EntryFormScreen({ route, navigation }: Props) {
     defaultAccountId(accounts, lastUsedAccountId),
   );
   const [occurredOn, setOccurredOn] = useState(todayDate);
+  /** The date as saved, for actions that work on the stored entry. */
+  const [savedDate, setSavedDate] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -86,6 +88,7 @@ export default function EntryFormScreen({ route, navigation }: Props) {
       setCategoryId(entry.categoryId);
       setAccountId(entry.accountId);
       setOccurredOn(entry.occurredOn);
+      setSavedDate(entry.occurredOn);
       setNote(entry.note ?? "");
       setLoaded(true);
     })();
@@ -248,6 +251,17 @@ export default function EntryFormScreen({ route, navigation }: Props) {
           maxLength={200}
         />
 
+        {entryId !== undefined && savedDate !== null ? (
+          <Button
+            label={t("reorder.action")}
+            variant="secondary"
+            onPress={() =>
+              navigation.navigate("ReorderDay", { date: savedDate, entryId })
+            }
+            style={styles.secondaryAction}
+          />
+        ) : null}
+
         {entryId !== undefined ? (
           <Button
             label={t("entryForm.delete")}
@@ -283,7 +297,8 @@ const useStyles = makeStyles((c) => ({
     fontSize: 16,
     color: c.text,
   },
-  delete: { marginTop: spacing.xl },
+  secondaryAction: { marginTop: spacing.xl },
+  delete: { marginTop: spacing.md },
   footer: {
     padding: spacing.md,
     gap: spacing.sm,
