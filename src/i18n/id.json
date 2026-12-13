@@ -149,7 +149,12 @@
     "upcoming": "Mendatang",
     "deleted": "Transaksi dihapus",
     "emptyTitle": "Belum ada transaksi",
-    "emptyBody": "Ketuk + untuk mencatat pengeluaran atau pemasukan."
+    "emptyBody": "Ketuk + untuk mencatat pengeluaran atau pemasukan.",
+    "jumpToDate": "Lompat ke tanggal",
+    "showingFrom": "Menampilkan dari {{date}} ke belakang",
+    "backToLatest": "Kembali ke terbaru",
+    "emptyBeforeTitle": "Tidak ada transaksi pada atau sebelum tanggal ini",
+    "reorderHint": "Tekan lama sebuah hari untuk mengurutkan transaksinya"
   },
   "entryForm": {
     "titleNew": "Transaksi baru",
@@ -481,5 +486,22 @@
     "unlock": "Buka kunci",
     "promptOpen": "Buka kunci Finance Tracker",
     "promptExport": "Konfirmasi untuk mengekspor data Anda"
+  },
+  "reorder": {
+    "title": "Urutkan hari",
+    "hint": "Gunakan panah untuk mengatur urutan transaksi hari ini. Perubahan langsung tersimpan.",
+    "moveUp": "Pindah ke atas",
+    "moveDown": "Pindah ke bawah",
+    "action": "Ubah posisi"
+  },
+  "split": {
+    "title": "Pecah transaksi",
+    "action": "Pecah transaksi",
+    "hint": "Pindahkan sebagian nominal ini ke transaksi baru dengan kategorinya sendiri. Akun dan tanggalnya sama dengan transaksi ini.",
+    "newParts": "Transaksi baru",
+    "stays": "Tetap di transaksi ini",
+    "mustLeave": "Total transaksi baru harus kurang dari {{amount}}, agar masih ada sisa di transaksi ini.",
+    "save": "Pecah",
+    "done": "Transaksi dipecah"
   }
 }

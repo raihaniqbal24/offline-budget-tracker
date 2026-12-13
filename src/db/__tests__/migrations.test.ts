@@ -67,12 +67,13 @@ describeDb("migrations", () => {
     await dropAllSchemaObjects(db);
     expect(await getSchemaVersion(db)).toBe(0);
     await expect(runMigrations(db)).resolves.toBe(LATEST_SCHEMA_VERSION);
-    // 4 integrity triggers from migration 1, plus one uid trigger per table from migration 2
+    // 4 integrity triggers from migration 1, one uid trigger per table from
+    // migration 2, and the two day-order triggers from migration 3
     expect(
       await count(
         db,
         "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger'",
       ),
-    ).toBe(13);
+    ).toBe(15);
   });
 });

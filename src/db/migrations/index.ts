@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import * as m001 from "./001_initial";
 import * as m002 from "./002_record_uids";
+import * as m003 from "./003_entry_day_order";
 
 /**
  * Ordered list of migrations. Migration N (1-based) moves the database from
@@ -12,6 +13,7 @@ type Migration = (db: SQLiteDatabase) => Promise<void>;
 const MIGRATIONS: Migration[] = [
   m001.up, // 1: initial SRS data model
   m002.up, // 2: globally unique record ids for backup merge (phase 4)
+  m003.up, // 3: user order of entries within a day
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.length;

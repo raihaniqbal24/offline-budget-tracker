@@ -149,7 +149,12 @@
     "upcoming": "Upcoming",
     "deleted": "Entry deleted",
     "emptyTitle": "No entries yet",
-    "emptyBody": "Tap + to record spending or income."
+    "emptyBody": "Tap + to record spending or income.",
+    "jumpToDate": "Jump to date",
+    "showingFrom": "Showing from {{date}} back",
+    "backToLatest": "Back to latest",
+    "emptyBeforeTitle": "No entries on or before this date",
+    "reorderHint": "Long-press a day to reorder its entries"
   },
   "entryForm": {
     "titleNew": "New entry",
@@ -481,5 +486,22 @@
     "unlock": "Unlock",
     "promptOpen": "Unlock Finance Tracker",
     "promptExport": "Confirm to export your data"
+  },
+  "reorder": {
+    "title": "Reorder day",
+    "hint": "Use the arrows to set the order of this day's entries. Changes save straight away.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "action": "Change position"
+  },
+  "split": {
+    "title": "Split entry",
+    "action": "Split entry",
+    "hint": "Move part of this amount into new entries with their own category. They keep this entry's account and date.",
+    "newParts": "New entries",
+    "stays": "Stays on this entry",
+    "mustLeave": "The new entries must add up to less than {{amount}}, so something stays on this entry.",
+    "save": "Split",
+    "done": "Entry split"
   }
 }

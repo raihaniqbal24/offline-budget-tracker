@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { memo } from "react";
+import { Pressable, Text, View } from "react-native";
 import type { ISODate } from "../lib/dates";
 import { formatDayHeader } from "../lib/dateLabels";
 import { formatSignedRupiah, type AppLanguage } from "../lib/money";
@@ -13,21 +14,31 @@ interface Props {
   income: number;
   /** Hide the totals while the day may continue on the next page. */
   showTotals: boolean;
+  /** Long-press action for the day, such as reordering its entries. */
+  onLongPress?: (date: ISODate) => void;
+  longPressHint?: string;
 }
 
 /** Day label for grouped lists, with that day's spending and income on the right. */
-export default function DayHeader({
+function DayHeader({
   date,
   todayDate,
   lang,
   spending,
   income,
   showTotals,
+  onLongPress,
+  longPressHint,
 }: Props) {
   const { colors, typography } = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.row}>
+    <Pressable
+      style={styles.row}
+      disabled={!onLongPress}
+      onLongPress={onLongPress ? () => onLongPress(date) : undefined}
+      accessibilityHint={onLongPress ? longPressHint : undefined}
+    >
       <Text style={[typography.label, styles.title]} numberOfLines={1}>
         {formatDayHeader(date, todayDate, lang)}
       </Text>
@@ -45,9 +56,11 @@ export default function DayHeader({
           ) : null}
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
+
+export default memo(DayHeader);
 
 const useStyles = makeStyles((c) => ({
   row: {

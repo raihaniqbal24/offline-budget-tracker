@@ -112,8 +112,8 @@ export async function restoreEntry(
   await db.runAsync(
     `INSERT INTO entries
        (id, uid, type, amount, currency_code, account_id, category_id, occurred_on, note,
-        recurring_rule_id, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurring_rule_id, day_order, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     entry.id,
     entry.uid,
     entry.type,
@@ -124,6 +124,7 @@ export async function restoreEntry(
     entry.occurredOn,
     entry.note,
     entry.recurringRuleId,
+    entry.dayOrder,
     entry.createdAt,
   );
 }
@@ -134,6 +135,8 @@ export interface ListEntriesOptions {
   accountId?: ID | null;
   /** Inclusive date range; omit for all dates. */
   range?: DateRange | null;
+  /** Only entries dated this day or earlier (used to jump back in time). */
+  onOrBefore?: ISODate | null;
   type?: EntryType | null;
 }
 
@@ -158,6 +161,9 @@ function mapDetails(row: EntryDetailsRow): EntryWithDetails {
   };
 }
 
+/** List order: newest day first, then the user's order within the day. */
+export const ENTRY_ORDER = "e.occurred_on DESC, e.day_order DESC, e.id DESC";
+
 /** Newest first, with category and account details for list rows. */
 export async function listEntries(
   db: SQLiteDatabase,
@@ -168,20 +174,24 @@ export async function listEntries(
     offset = 0,
     accountId = null,
     range = null,
+    onOrBefore = null,
     type = null,
   } = options;
   const rows = await db.getAllAsync<EntryDetailsRow>(
     `${DETAILS_SELECT}
       WHERE (? IS NULL OR e.account_id = ?)
         AND (? IS NULL OR e.occurred_on BETWEEN ? AND ?)
+        AND (? IS NULL OR e.occurred_on <= ?)
         AND (? IS NULL OR e.type = ?)
-      ORDER BY e.occurred_on DESC, e.id DESC
+      ORDER BY ${ENTRY_ORDER}
       LIMIT ? OFFSET ?`,
     accountId,
     accountId,
     range?.start ?? null,
     range?.start ?? null,
     range?.end ?? null,
+    onOrBefore,
+    onOrBefore,
     type,
     type,
     limit,
@@ -235,4 +245,150 @@ export async function getPeriodTotals(
   const spending = row?.spending ?? 0;
   const income = row?.income ?? 0;
   return { spending, income, net: income - spending };
+}
+
+/**
+ * Move an entry one place up (-1, towards the top of the list) or down (1)
+ * within its day. The whole day is renumbered in its current list order, so
+ * ties left by imports or restores can never make a move do nothing.
+ * Returns false when the entry is already at that end of its day.
+ */
+export async function moveEntry(
+  db: SQLiteDatabase,
+  id: ID,
+  direction: -1 | 1,
+): Promise<boolean> {
+  const target = await db.getFirstAsync<{ occurred_on: string }>(
+    "SELECT occurred_on FROM entries WHERE id = ?",
+    id,
+  );
+  if (!target) return false;
+  const rows = await db.getAllAsync<{ id: ID }>(
+    `SELECT e.id FROM entries e WHERE e.occurred_on = ? ORDER BY ${ENTRY_ORDER}`,
+    target.occurred_on,
+  );
+  const ids = rows.map((r) => r.id);
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= ids.length) return false;
+  [ids[from], ids[to]] = [ids[to], ids[from]];
+
+  await db.withTransactionAsync(async () => {
+    // Top of the list gets the highest number.
+    for (let i = 0; i < ids.length; i++) {
+      await db.runAsync(
+        "UPDATE entries SET day_order = ? WHERE id = ?",
+        ids.length - i,
+        ids[i],
+      );
+    }
+  });
+  return true;
+}
+
+/** One new entry carved out of an existing one. */
+export interface EntrySplitPart {
+  categoryId: ID;
+  amount: number; // positive
+  note: string | null;
+}
+
+export interface EntrySplitResult {
+  /** The entry as it was before the split, for undo. */
+  original: Entry;
+  /** Ids of the new entries, in the order they were given. */
+  addedIds: ID[];
+}
+
+/**
+ * Split an expense or income into several. The original keeps its id,
+ * account, date and recurring link, with what the parts leave over as its
+ * amount (that must stay above zero), and optionally a new category and
+ * note. Each part becomes a new entry of the same type, account and date,
+ * placed directly below the original in the day. One transaction (NFR-6).
+ */
+export async function splitEntry(
+  db: SQLiteDatabase,
+  id: ID,
+  parts: EntrySplitPart[],
+  keep: { categoryId: ID; note: string | null },
+): Promise<EntrySplitResult> {
+  const original = await getEntry(db, id);
+  if (!original || original.type === "adjustment")
+    throw new Error("entry_not_found");
+  if (parts.length === 0) throw new Error("no_parts");
+  if (parts.some((p) => !isValidEntryAmount(p.amount)))
+    throw new Error("invalid_amount");
+  const total = parts.reduce((sum, p) => sum + p.amount, 0);
+  if (total >= original.amount) throw new Error("split_exceeds_entry");
+
+  const addedIds: ID[] = [];
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE entries SET amount = ?, category_id = ?, note = ?, updated_at = ${SQL_NOW}
+        WHERE id = ?`,
+      original.amount - total,
+      keep.categoryId,
+      cleanNote(keep.note),
+      id,
+    );
+    for (const part of parts) {
+      const result = await db.runAsync(
+        `INSERT INTO entries (type, amount, account_id, category_id, occurred_on, note)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        original.type,
+        part.amount,
+        original.accountId,
+        part.categoryId,
+        original.occurredOn,
+        cleanNote(part.note),
+      );
+      addedIds.push(result.lastInsertRowId);
+    }
+
+    // New rows landed on top of the day; put them right below the original.
+    const added = new Set(addedIds);
+    const rows = await db.getAllAsync<{ id: ID }>(
+      `SELECT e.id FROM entries e WHERE e.occurred_on = ? ORDER BY ${ENTRY_ORDER}`,
+      original.occurredOn,
+    );
+    const order: ID[] = [];
+    for (const row of rows) {
+      if (added.has(row.id)) continue;
+      order.push(row.id);
+      if (row.id === id) order.push(...addedIds);
+    }
+    for (let i = 0; i < order.length; i++) {
+      await db.runAsync(
+        "UPDATE entries SET day_order = ? WHERE id = ?",
+        order.length - i,
+        order[i],
+      );
+    }
+  });
+  return { original, addedIds };
+}
+
+/** Undo a split: remove the new entries and put the original back as it was. */
+export async function undoSplitEntry(
+  db: SQLiteDatabase,
+  split: EntrySplitResult,
+): Promise<void> {
+  const { original, addedIds } = split;
+  await db.withTransactionAsync(async () => {
+    if (addedIds.length > 0) {
+      await db.runAsync(
+        `DELETE FROM entries WHERE id IN (${addedIds.map(() => "?").join(", ")})`,
+        ...addedIds,
+      );
+    }
+    await db.runAsync(
+      `UPDATE entries SET amount = ?, category_id = ?, note = ?, updated_at = ${SQL_NOW}
+        WHERE id = ?`,
+      original.amount,
+      original.categoryId,
+      original.note,
+      original.id,
+    );
+  });
 }

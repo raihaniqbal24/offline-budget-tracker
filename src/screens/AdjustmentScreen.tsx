@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,35 +16,24 @@ import { categoryLabel } from "../i18n";
 import { useAppLanguage } from "../i18n/useAppLanguage";
 import { today } from "../lib/dates";
 import { formatDate } from "../lib/dateLabels";
-import { formatRupiah, isValidEntryAmount, parseAmount } from "../lib/money";
+import { formatRupiah, isValidEntryAmount } from "../lib/money";
 import { useLedgerStore } from "../store/ledgerStore";
 import { radius, spacing } from "../theme";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import type { Entry, ID } from "../types";
 import type { RootStackParamList } from "../navigation/types";
-import AmountInput from "../components/AmountInput";
 import Button from "../components/Button";
 import KeyboardAvoider from "../components/KeyboardAvoider";
 import Chip from "../components/Chip";
 import Segmented from "../components/Segmented";
+import SplitPartsEditor, {
+  newSplitPart,
+  parsedAmounts,
+  type SplitPartDraft,
+} from "../components/SplitPartsEditor";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Adjustment">;
 type Mode = "one" | "split";
-
-interface Part {
-  key: number;
-  amountText: string;
-  categoryId: ID | null;
-  note: string;
-}
-
-let partKey = 0;
-const newPart = (): Part => ({
-  key: ++partKey,
-  amountText: "",
-  categoryId: null,
-  note: "",
-});
 
 /**
  * Explain an Unrecorded adjustment (FR-1.6, FR-1.7): give all of it one
@@ -68,7 +56,9 @@ export default function AdjustmentScreen({ route, navigation }: Props) {
   const [mode, setMode] = useState<Mode>("one");
   const [categoryId, setCategoryId] = useState<ID | null>(null);
   const [note, setNote] = useState("");
-  const [parts, setParts] = useState<Part[]>(() => [newPart()]);
+  const [parts, setParts] = useState<SplitPartDraft[]>(() => [
+    newSplitPart(),
+  ]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -98,16 +88,11 @@ export default function AdjustmentScreen({ route, navigation }: Props) {
     return <ActivityIndicator style={styles.loader} color={colors.primary} />;
 
   const available = Math.abs(adjustment.amount);
-  const parsedParts = parts.map((p) => parseAmount(p.amountText));
+  const parsedParts = parsedAmounts(parts);
   const assigned = parsedParts.reduce<number>((sum, v) => sum + (v ?? 0), 0);
   const remaining = available - assigned;
   const accountName =
     accounts.find((a) => a.id === adjustment.accountId)?.name ?? "";
-
-  const updatePart = (key: number, change: Partial<Part>) =>
-    setParts((prev) =>
-      prev.map((p) => (p.key === key ? { ...p, ...change } : p)),
-    );
 
   const save = async () => {
     setError(null);
@@ -217,61 +202,11 @@ export default function AdjustmentScreen({ route, navigation }: Props) {
         ) : (
           <>
             <Text style={typography.caption}>{t("adjustment.splitHint")}</Text>
-            {parts.map((part, index) => (
-              <View key={part.key} style={styles.part}>
-                <View style={styles.partHeader}>
-                  <Text style={typography.label}>
-                    {t("adjustment.part", { n: index + 1 })}
-                  </Text>
-                  {parts.length > 1 ? (
-                    <Pressable
-                      onPress={() =>
-                        setParts((prev) =>
-                          prev.filter((p) => p.key !== part.key),
-                        )
-                      }
-                      hitSlop={8}
-                    >
-                      <Text style={styles.link}>{t("adjustment.remove")}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                <AmountInput
-                  value={part.amountText}
-                  onChangeText={(v) => updatePart(part.key, { amountText: v })}
-                  lang={lang}
-                />
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipRow}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {options.map((c) => (
-                    <Chip
-                      key={c.id}
-                      label={categoryLabel(c)}
-                      icon={c.icon}
-                      color={c.color}
-                      selected={part.categoryId === c.id}
-                      onPress={() => updatePart(part.key, { categoryId: c.id })}
-                    />
-                  ))}
-                </ScrollView>
-                <TextInput
-                  value={part.note}
-                  onChangeText={(v) => updatePart(part.key, { note: v })}
-                  placeholder={t("entryForm.note")}
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.textInput}
-                  maxLength={200}
-                />
-              </View>
-            ))}
-            <Button
-              label={t("adjustment.addPart")}
-              variant="secondary"
-              onPress={() => setParts((prev) => [...prev, newPart()])}
+            <SplitPartsEditor
+              parts={parts}
+              setParts={setParts}
+              categories={options}
+              lang={lang}
             />
             <Text style={[typography.body, remaining < 0 && styles.over]}>
               {remaining < 0
@@ -313,21 +248,6 @@ const useStyles = makeStyles((c) => ({
   },
   label: { marginTop: spacing.sm },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chipRow: { gap: spacing.sm },
-  part: {
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: c.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: c.border,
-  },
-  partHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  link: { color: c.expense, fontWeight: "600" },
   over: { color: c.expense },
   textInput: {
     minHeight: 48,

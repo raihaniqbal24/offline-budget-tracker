@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useIsFocused } from "@react-navigation/native";
 
 /** Append `incoming` to `existing`, skipping any item whose key is already there. */
 export function mergeUnique<T>(
@@ -16,6 +17,73 @@ export function mergeUnique<T>(
     }
   }
   return out;
+}
+
+/** Same plain data, compared field by field (nested plain objects too). */
+export function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (
+    typeof a !== "object" ||
+    typeof b !== "object" ||
+    a === null ||
+    b === null ||
+    Array.isArray(a) !== Array.isArray(b)
+  ) {
+    return false;
+  }
+  const ak = Object.keys(a);
+  const bk = Object.keys(b);
+  if (ak.length !== bk.length) return false;
+  for (const k of ak) {
+    if (
+      !sameData(
+        (a as Record<string, unknown>)[k],
+        (b as Record<string, unknown>)[k],
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Keep the previous object for every item whose data did not change, so
+ * memoized rows skip re-rendering after a reload. A reload after any write
+ * fetches everything already on screen again; without this every row would
+ * redraw, which is what made long lists stutter.
+ */
+export function reuseUnchanged<T>(
+  previous: T[],
+  next: T[],
+  keyOf: (item: T) => string,
+): T[] {
+  if (previous.length === 0) return next;
+  const old = new Map(previous.map((item) => [keyOf(item), item]));
+  let changed = previous.length !== next.length;
+  const out = next.map((item, index) => {
+    const prior = old.get(keyOf(item));
+    if (prior !== undefined && sameData(prior, item)) {
+      if (previous[index] !== prior) changed = true;
+      return prior;
+    }
+    changed = true;
+    return item;
+  });
+  // Nothing changed at all: keep the same array so lists do no work.
+  return changed ? out : previous;
+}
+
+/**
+ * The data version a list should show: follows `dataVersion` while the
+ * screen is focused and holds still while it is hidden, so a hidden list
+ * reloads once when it is opened again instead of after every save.
+ */
+export function useFocusedVersion(dataVersion: number): number {
+  const focused = useIsFocused();
+  const seen = useRef(dataVersion);
+  if (focused) seen.current = dataVersion;
+  return seen.current;
 }
 
 interface Options<T> {
@@ -75,7 +143,8 @@ export function usePagedList<T>({
       (rows) => {
         if (gen !== generation.current) return;
         loaded.current = rows.length;
-        setItems(mergeUnique([], rows, keyRef.current));
+        const fresh = mergeUnique([], rows, keyRef.current);
+        setItems((prev) => reuseUnchanged(prev, fresh, keyRef.current));
         setHasMore(rows.length === limit);
         setLoading(false);
       },
